@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+._*
+.AppleDouble/
+
+# SwiftPM 构建产物
+.build/
+
+# Xcode 打开 Package.swift 时生成的 IDE 状态（本项目无依赖，无有价值的解析文件）
+.swiftpm/xcode/
+xcuserdata/
+DerivedData/
+
+# 构建产物
+M\ Monitor.app
+dist/
