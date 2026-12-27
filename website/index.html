@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChipTail 栗动 · Mac 菜单栏监控与风扇调速</title>
+  <meta name="description" content="用栗鼠、猫、长耳兔和燕子的动作读懂 CPU 负载。在 Mac 菜单栏查看温度、内存、磁盘和网速，在支持的机型上调节风扇转速。">
+  <meta name="theme-color" content="#fffcf6">
+  <link rel="icon" href="./assets/icon.png">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./demo.js" defer></script>
+</head>
+<body id="top">
+  <header class="bar wrap">
+    <a class="brand" href="#top"><img src="./assets/icon.png" alt="" width="48" height="48">ChipTail <span>栗动</span></a>
+    <nav aria-label="页面导航">
+      <a href="#demo">动画演示</a><a href="#fans">风扇调速</a><a href="#install">安装</a>
+    </nav>
+    <a class="repo" href="https://github.com/EchoJamie/ChipTail">GitHub <span aria-hidden="true">↗</span></a>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div class="intro">
+        <div class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>macOS 菜单栏工具</div>
+        <h1 id="title">Mac 有多忙，<br><em>看它跑</em>就知道。</h1>
+        <p>栗动把 CPU 负载变成小动物的步伐。点开菜单栏，就能查看温度、内存、磁盘和网速，还能直接调节风扇转速。</p>
+        <div class="actions">
+          <a class="primary" href="#install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>获取 ChipTail</a>
+          <a class="text-link" href="#demo">试试动画 <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="support">macOS {{macOS}} 及以上 <span>·</span> Apple 芯片和 Intel</p>
+      </div>
+
+      <figure class="desktop" aria-label="栗动应用预览，使用示例数据">
+        <div class="menubar" aria-hidden="true">
+          <span class="running"><i class="runner"></i></span>
+          <svg viewBox="0 0 24 24"><path d="M2 8Q12 0 22 8M5 12Q12 6 19 12M8.5 15.5Q12 12.5 15.5 15.5M12 19h.1"/></svg>
+          <svg viewBox="0 0 30 18"><rect x="1" y="2" width="24" height="14" rx="3"/><path d="M28 7v4"/><rect x="4" y="5" width="15" height="8" rx="1" fill="currentColor" stroke="none"/></svg>
+          <time>9:41</time>
+        </div>
+        <div class="popover">
+          <img id="monitor" src="./assets/monitor.png" width="712" height="938" alt="栗动监控面板，下方是两台风扇的当前转速、目标滑块和系统自动控制按钮">
+          <img id="settings" src="./assets/settings.png" width="712" height="938" alt="栗动设置页，可选菜单栏图标、语言、外观和登录时启动" hidden>
+        </div>
+        <figcaption>
+          <button type="button" aria-controls="monitor" aria-pressed="true">监控</button>
+          <button type="button" aria-controls="settings" aria-pressed="false">设置</button>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="demo" class="demo" aria-labelledby="demo-title">
+      <div class="demo-copy">
+        <h2 id="demo-title">越轻松，跑得越快。</h2>
+        <p>拖动滑块，模拟 CPU 忙起来时的步伐。</p>
+        <label for="load">模拟 CPU 负载 <output id="amount" for="load">28%</output></label>
+        <input type="range" min="0" max="100" value="28" id="load">
+      </div>
+      <ul class="animals">
+        <li><i class="runner" aria-hidden="true"></i>栗鼠</li>
+        <li><i class="runner cat" aria-hidden="true"></i>踏雪猫</li>
+        <li><i class="runner hare" aria-hidden="true"></i>长耳兔</li>
+        <li><i class="runner swallow" aria-hidden="true"></i>燕子</li>
+      </ul>
+    </section>
+
+    <section id="fans" class="row" aria-labelledby="fans-title">
+      <div>
+        <div class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M10 11C3 2 15 0 14 5l-1 5m1 1c12-2 6 10 3 7l-4-4m-2 0C7 25 0 14 5 13l5-1"/></svg>风扇调速</div>
+        <h2 id="fans-title">转速，自己定。</h2>
+        <p>风扇控制常驻监控面板底部。先看实际转速，再设定目标，随时可以交还系统控制。</p>
+      </div>
+      <div class="answers">
+        <details open>
+          <summary>怎样手动调速？</summary>
+          <p>在面板底部拖动滑块，点「手动应用」，按 macOS 提示授权。多风扇机型使用共同目标转速，滑块范围取所有风扇可调范围的交集。</p>
+        </details>
+        <details>
+          <summary>如何恢复系统自动控制？</summary>
+          <p>点「恢复自动」并查看面板中的模式。手动控制期间正常退出栗动，应用也会尝试恢复自动模式。如果显示「恢复未确认」，请返回风扇控制查看提示。</p>
+        </details>
+        <details>
+          <summary>为什么没有调速滑块？</summary>
+          <p>调速取决于具体机型。无风扇、读数不完整或无法确认共同调速范围时，栗动会显示对应状态，其他监控功能仍可使用。</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="install" class="row" aria-labelledby="get-title">
+      <div>
+        <div class="eyebrow"><img src="./assets/icon.png" alt="" width="28" height="28">ChipTail 栗动</div>
+        <h2 id="get-title">装进菜单栏。</h2>
+        <p>适用于 macOS {{macOS}} 及以上。通用版同时支持 Apple 芯片和 Intel 处理器。</p>
+      </div>
+      <div>
+        <p>在 GitHub 版本列表中选择已发布的 DMG，打开后将 ChipTail 拖入「应用程序」。首次发布前，可按源码构建说明在本机运行。</p>
+        <p class="note">使用 Apple Development 签名，未公证。macOS 可能会限制打开下载的应用。</p>
+        <div class="actions">
+          <a class="primary" href="https://github.com/EchoJamie/ChipTail/releases">查看发布版本 <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="https://github.com/EchoJamie/ChipTail#从源码构建">从源码构建 <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>© EchoJamie · ChipTail <span class="version">v{{version}}</span></span>
+    <a href="./LICENSE.txt">MITNC-1.0 许可协议</a>
+    <a href="#top">回到顶部 ↑</a>
+  </footer>
+</body>
+</html>

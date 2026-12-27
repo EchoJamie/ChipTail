@@ -1,0 +1,39 @@
+name: macOS 测试
+
+on:
+  push:
+    branches: [main]
+    paths: &app-inputs
+      - 'Sources/**'
+      - 'Tests/**'
+      - 'Package.swift'
+      - 'Info.plist'
+      - 'AppIcon.icns'
+      - 'LICENSE'
+      - 'Makefile'
+      - 'scripts/build-dmg.sh'
+      - '.github/workflows/tests.yml'
+  pull_request:
+    paths: *app-inputs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 检查打包输入
+        run: |
+          plutil -lint Info.plist
+          bash -n scripts/build-dmg.sh
+      - name: 运行单元测试
+        run: swift test

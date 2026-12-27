@@ -2,13 +2,13 @@
 import PackageDescription
 
 let package = Package(
-    name: "MMonitor",
+    name: "ChipTail",
     platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(
-            name: "MMonitor",
-            path: "Sources/MMonitor",
+            name: "ChipTail",
             swiftSettings: [.swiftLanguageMode(.v5)]
-        )
+        ),
+        .testTarget(name: "ChipTailTests", dependencies: ["ChipTail"])
     ]
 )

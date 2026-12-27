@@ -5,6 +5,7 @@ import IOKit
 final class SMCReader {
     private let connection: io_connect_t
     private var temperatureKeys: [String]?
+    private var testModeEnabled = false
 
     init?() {
         guard MemoryLayout<SMCKeyData>.stride == 80 else { return nil }
@@ -96,26 +97,23 @@ final class SMCReader {
         return keys
     }
 
-    func fanSpeeds() -> [Double]? {
+    func fans() -> [FanSpeed]? {
         guard let count = fanCount() else { return nil }
-        guard count > 0 else { return [] }
-
-        return (0..<count).compactMap { index in
-            let key = "F\(String(index, radix: 16, uppercase: true))Ac"
-            guard let speed = readNumber(for: key), speed >= 0, speed < 20_000 else {
-                return nil
-            }
-            return speed
+        return (0..<count).map { index in
+            let speed = readNumber(for: "F\(index)Ac").flatMap { (0..<20_000).contains($0) ? $0 : nil }
+            return FanSpeed(id: index, rpm: speed, range: fanRange(at: index), mode: fanMode(at: index))
         }
     }
 
-    func fanRange(at index: Int) -> ClosedRange<Double>? {
-        guard let count = fanCount(), index >= 0, index < count else { return nil }
-        let prefix = "F\(String(index, radix: 16, uppercase: true))"
-        guard let minimum = readNumber(for: prefix + "Mn"),
-              let maximum = readNumber(for: prefix + "Mx"),
-              minimum >= 0,
-              maximum > minimum
+    private func fanMode(at index: Int) -> FanSpeed.Mode? {
+        let value = readNumber(for: "F\(index)Md") ?? readNumber(for: "F\(index)md")
+        return value.flatMap(FanSpeed.Mode.init(rawValue:))
+    }
+
+    private func fanRange(at index: Int) -> ClosedRange<Double>? {
+        guard let minimum = readNumber(for: "F\(index)Mn"),
+              let maximum = readNumber(for: "F\(index)Mx"),
+              minimum >= 0, maximum > minimum, maximum < 20_000
         else { return nil }
         return minimum...maximum
     }
@@ -123,43 +121,36 @@ final class SMCReader {
     /// Sets every fan to a manual target. Must be called by a root process.
     /// Returns an error message, or nil on success.
     func setManualFans(targetRPM: Double) -> String? {
-        guard geteuid() == 0 else { return "Administrator privileges are required" }
-        guard let count = fanCount(), count > 0 else { return "No controllable fan was found" }
-
-        var targets: [Double] = []
-        for index in 0..<count {
-            guard let range = fanRange(at: index) else {
-                return "Unable to read the range for fan \(index + 1)"
-            }
-            targets.append(min(range.upperBound, max(range.lowerBound, targetRPM)))
+        guard geteuid() == 0 else { return L("需要管理员权限", "Administrator privileges are required") }
+        guard let fans = fans(), ThermalUsage(fans: fans).controlRange?.contains(targetRPM) == true else {
+            return L("风扇读数不可用或目标超出范围", "Fan readings unavailable or target out of range")
         }
+        let count = fans.count
 
-        if !setFanModes(count: count, mode: 1) {
+        if !setFanModes(count: count, mode: .manual) {
             // M3/M4 thermal management can hold mode 3 until Ftst is enabled.
             guard writeNumber(1, for: "Ftst") else {
-                _ = setAutomaticFans()
-                return "The system thermal manager did not release fan control"
+                return L("系统未释放风扇控制权", "The system thermal manager did not release fan control")
             }
 
+            testModeEnabled = true
             var changed = false
             for _ in 0..<50 {
-                if setFanModes(count: count, mode: 1) {
+                if setFanModes(count: count, mode: .manual) {
                     changed = true
                     break
                 }
                 Thread.sleep(forTimeInterval: 0.1)
             }
             guard changed else {
-                _ = setAutomaticFans()
-                return "Unable to switch the fans to manual mode"
+                return L("无法切换为手动模式", "Unable to switch the fans to manual mode")
             }
         }
 
-        for (index, target) in targets.enumerated() {
+        for index in 0..<count {
             let key = "F\(String(index, radix: 16, uppercase: true))Tg"
-            guard writeNumber(target, for: key) else {
-                _ = setAutomaticFans()
-                return "Unable to set fan \(index + 1) speed"
+            guard writeNumber(targetRPM, for: key) else {
+                return L("无法设置风扇 \(index + 1) 的转速", "Unable to set fan \(index + 1) speed")
             }
         }
         return nil
@@ -168,28 +159,36 @@ final class SMCReader {
     /// Restores firmware-controlled fan operation. Must be called by root.
     @discardableResult
     func setAutomaticFans() -> String? {
-        guard geteuid() == 0 else { return "Administrator privileges are required" }
-        guard let count = fanCount(), count > 0 else { return "No controllable fan was found" }
+        guard geteuid() == 0 else { return L("需要管理员权限", "Administrator privileges are required") }
+        guard let count = fanCount(), count > 0 else { return L("未找到可控风扇", "No controllable fan was found") }
 
-        let restored = setFanModes(count: count, mode: 0)
-        _ = writeNumber(0, for: "Ftst")
-        return restored ? nil : "Unable to restore automatic fan control"
+        let restored = setFanModes(count: count, mode: .automatic)
+        let released = writeNumber(0, for: "Ftst")
+        if testModeEnabled && !released { return L("无法释放风扇控制", "Unable to release fan control") }
+        testModeEnabled = false
+        // A fan still reporting manual mode must trigger the worker's recovery attempt.
+        guard restored, !(0..<count).contains(where: { fanMode(at: $0) == .manual }) else {
+            return L("无法恢复自动控制", "Unable to restore automatic fan control")
+        }
+        return nil
     }
 
     private func fanCount() -> Int? {
-        guard let countValue = readNumber(for: "FNum") else { return nil }
-        return max(0, min(8, Int(countValue.rounded())))
+        guard let count = readNumber(for: "FNum") else { return nil }
+        return (0...8).contains(count) ? Int(exactly: count) : nil
     }
 
-    private func setFanModes(count: Int, mode: Double) -> Bool {
+    private func setFanModes(count: Int, mode: FanSpeed.Mode) -> Bool {
+        var succeeded = true
         for index in 0..<count {
-            let prefix = "F\(String(index, radix: 16, uppercase: true))"
-            if !writeNumber(mode, for: prefix + "Md") &&
-                !writeNumber(mode, for: prefix + "md") {
-                return false
+            let prefix = "F\(index)"
+            if !writeNumber(mode.rawValue, for: prefix + "Md") &&
+                !writeNumber(mode.rawValue, for: prefix + "md") {
+                if mode == .manual { return false }
+                succeeded = false
             }
         }
-        return true
+        return succeeded
     }
 
     private func validTemperature(_ value: Double?) -> Double? {
