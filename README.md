@@ -4,6 +4,7 @@
 <h1 align="center">ChipTail 栗动</h1>
 <p align="center">看小动物的步伐，读懂 Mac 的 CPU 负载。点开菜单栏，查看系统状态，调节风扇转速。</p>
 <p align="center">
+  <a href="https://chiptail.echojamie.top/">官网</a> ·
   <a href="https://github.com/EchoJamie/ChipTail/releases">发布版本</a> ·
   <a href="#从源码构建">源码构建</a> ·
   <a href="CHANGELOG.md">更新记录</a> ·
@@ -19,7 +20,7 @@
 
 支持 **macOS 14 及以上**，通用版包含 Apple 芯片和 Intel 两种架构。前面的截图使用示例数据。
 
-从 [GitHub Releases](https://github.com/EchoJamie/ChipTail/releases) 选择已发布的 DMG，打开镜像，将 ChipTail 拖入「应用程序」。如果还没有发布包，可以[从源码构建](#从源码构建)。应用使用 Apple Development 签名，未公证。macOS 可能会限制打开下载的应用。
+从 [GitHub Releases](https://github.com/EchoJamie/ChipTail/releases) 下载 DMG，打开镜像，将 ChipTail 拖入「应用程序」。应用使用 Apple Development 签名，未公证。macOS 可能会限制打开下载的应用。
 
 启动后在菜单栏找到栗鼠。应用常驻菜单栏，不显示 Dock 图标。
 
